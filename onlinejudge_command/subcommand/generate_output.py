@@ -50,9 +50,9 @@ def generate_output_single_case(test_name: str, test_input_path: pathlib.Path, *
         # find the destination path
         match_result = fmtutils.match_with_format(args.directory, args.format, test_input_path)  # type: Optional[Match[Any]]
         if match_result is not None:
-            matched_name = match_result.groupdict()['name']  # type: str
-        else:
             assert False
+        else:
+            matched_name = match_result.groupdict()['name']  # type: str
         test_output_path = fmtutils.path_from_format(args.directory, args.format, name=matched_name, ext='out')
 
         # write the result to the file
