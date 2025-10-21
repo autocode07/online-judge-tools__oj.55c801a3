@@ -211,10 +211,6 @@ def parse_python_interpreter(description: str) -> str:
     """
 
     assert is_python_description(description)
-    if 'pypy' in description.lower():
-        return 'pypy'
-    else:
-        return 'cpython'
 
 
 def guess_lang_ids_of_file(filename: pathlib.Path, code: bytes, language_dict, cxx_latest: bool = False, cxx_compiler: str = 'all', python_version: str = 'all', python_interpreter: str = 'all') -> List[str]:
