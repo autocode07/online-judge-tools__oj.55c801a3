@@ -157,8 +157,9 @@ def select_ids_of_matched_languages(words: List[str], lang_ids: List[str], langu
 
 
 def is_cplusplus_description(description: str) -> bool:
-    # Here, 'clang' is not used as intended. Think about strings like "C++ (Clang)", "Clang++" (this includes "g++" as a substring), or "C (Clang)".
-    return 'c++' in description.lower() or 'g++' in description.lower()
+    """TODO: Implement this function"""
+    description_lower = description.lower()
+    return any(indicator in description_lower for indicator in ['c++', 'g++', 'cpp', 'cxx'])
 
 
 def parse_cplusplus_compiler(description: str) -> str:
