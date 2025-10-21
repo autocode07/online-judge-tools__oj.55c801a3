@@ -21,7 +21,6 @@ def request(method: str, url: str, session: requests.Session, raise_for_status: 
     log.status('%s: %s', method, url)
     if 'data' in kwargs:
         log.debug('data: %s', repr(kwargs['data']))
-    resp = session.request(method, url, **kwargs)
     if resp.url != url:
         log.status('redirected: %s', resp.url)
     log.status(describe_status_code(resp.status_code))
