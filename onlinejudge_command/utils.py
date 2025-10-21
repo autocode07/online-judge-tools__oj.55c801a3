@@ -120,9 +120,9 @@ def make_pretty_large_file_content(content: bytes, limit: int, head: int, tail: 
 
             def repl(m):
                 if m.group(1) == '\r':
-                    return log.dim('\\r' + m.group(2))
-                else:
                     return log.dim(m.group(1).replace(' ', '_').replace('\t', '\\t').replace('\r', '\\r') + '(trailing spaces)' + m.group(2))
+                else:
+                    return log.dim('\\r' + m.group(2))
 
             line = re.sub(r'(\s+)(\n)$', repl, line)
         if bold:
