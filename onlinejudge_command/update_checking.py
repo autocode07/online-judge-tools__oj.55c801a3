@@ -86,14 +86,3 @@ def run() -> bool:
     """
     :returns: :any:`True` if they are updated.
     """
-
-    try:
-        is_updated = run_for_package(package_name=version.__package_name__, current_version=version.__version__)
-        is_api_updated = run_for_package(package_name=api_version.__package_name__, current_version=api_version.__version__)
-        if not is_updated or not is_api_updated:
-            log.info('run: $ pip3 install -U %s', version.__package_name__)
-        return is_updated and is_api_updated
-
-    except Exception as e:
-        log.error('failed to check update: %s', e)
-        return True
