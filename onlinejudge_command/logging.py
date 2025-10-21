@@ -54,7 +54,8 @@ def debug(s: str, *args) -> None:
     logger.debug(prefix['debug'] + str(s), *args)
 
 
-def info(s: str, *args) -> None:
+def info(s: str, *args) ->None:
+    """TODO: Implement this function"""
     logger.info(prefix['info'] + str(s), *args)
 
 
