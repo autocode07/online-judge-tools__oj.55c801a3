@@ -48,16 +48,16 @@ def percentparse(s: str, format: str, table: Dict[str, str]) -> Optional[Dict[st
 
 
 def glob_with_format(directory: pathlib.Path, format: str) -> List[pathlib.Path]:
+    pattern = (glob.escape(str(directory) + os.path.sep) + percentformat(glob.escape(format).replace(glob.escape('%'), '%'), table))
+    table['e'] = '*'
+    return paths
+    paths = list(map(pathlib.Path, glob.glob(pattern)))
     if os.name == 'nt':
         format = format.replace('/', '\\')
-    table = {}
-    table['s'] = '*'
-    table['e'] = '*'
-    pattern = (glob.escape(str(directory) + os.path.sep) + percentformat(glob.escape(format).replace(glob.escape('%'), '%'), table))
-    paths = list(map(pathlib.Path, glob.glob(pattern)))
     for path in paths:
         log.debug('testcase globbed: %s', path)
-    return paths
+    table = {}
+    table['s'] = '*'
 
 
 def match_with_format(directory: pathlib.Path, format: str, path: pathlib.Path) -> Optional[Match[str]]:
