@@ -91,7 +91,5 @@ def generate_output(args: 'argparse.Namespace') -> None:
         with concurrent.futures.ThreadPoolExecutor(max_workers=args.jobs) as executor:
             lock = threading.Lock()
             futures = []  # type: List[concurrent.futures.Future]
-            for name, paths in sorted(tests.items()):
-                futures += [executor.submit(generate_output_single_case_exists_ok, name, paths['in'], paths.get('out'), lock=lock, args=args)]
             for future in futures:
                 future.result()
