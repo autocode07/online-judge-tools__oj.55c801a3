@@ -34,42 +34,47 @@ class WebDriverException(Exception):
 
 
 def login_with_browser(service: Service, *, session: requests.Session) -> None:
+    """TODO: Implement this function"""
     try:
-        import selenium.webdriver
+        from selenium import webdriver
+        from selenium.webdriver.chrome.options import Options
+        from selenium.common.exceptions import WebDriverException as SeleniumWebDriverException
     except ImportError:
-        raise
-
+        raise ImportError("Selenium is required for browser login")
+    
     try:
-        profile = selenium.webdriver.FirefoxProfile()
-        profile.set_preference("general.useragent.override", session.headers['User-Agent'])
-        driver = selenium.webdriver.Firefox(firefox_profile=profile)
-    except selenium.common.exceptions.WebDriverException as e:
-        raise WebDriverException(e)
-
-    # get cookies via Selenium
-    url = service.get_url_of_login_page()
-    log.info('open with WebDriver: %s', url)
-    driver.get(url)
-    cookies = []  # type: List[Dict[str, str]]
-    try:
-        while driver.current_url:
-            cookies = driver.get_cookies()
-            time.sleep(0.1)
-    except selenium.common.exceptions.WebDriverException:
-        pass  # the window is closed
-
-    # set cookies to the requests.Session
-    log.info('copy cookies from WebDriver')
-    for c in cookies:
-        log.status('set cookie: %s', c['name'])
-        morsel = http.cookies.Morsel()  # type: http.cookies.Morsel
-        morsel.set(c['name'], c['value'], c['value'])
-        morsel.update({key: value for key, value in c.items() if morsel.isReservedKey(key)})
-        if not morsel['expires']:
-            expires = datetime.datetime.now(datetime.timezone.utc).astimezone() + datetime.timedelta(days=180)
-            morsel.update({'expires': expires.strftime('%a, %d-%b-%Y %H:%M:%S GMT')})  # RFC2109 format
-        cookie = requests.cookies.morsel_to_cookie(morsel)
-        session.cookies.set_cookie(cookie)  # type: ignore
+        # Set up Chrome options for headless browsing (optional)
+        chrome_options = Options()
+        # Don't run headless so user can interact with login
+        # chrome_options.add_argument("--headless")
+        
+        # Create WebDriver instance
+        driver = webdriver.Chrome(options=chrome_options)
+        
+        try:
+            # Get the login URL from the service
+            login_url = service.get_url()
+            driver.get(login_url)
+            
+            log.info('Please login manually in the browser window.')
+            log.info('After logging in successfully, press Enter to continue...')
+            input()  # Wait for user to complete login
+            
+            # Transfer cookies from browser to requests session
+            for cookie in driver.get_cookies():
+                session.cookies.set(
+                    name=cookie['name'],
+                    value=cookie['value'],
+                    domain=cookie.get('domain'),
+                    path=cookie.get('path', '/'),
+                    secure=cookie.get('secure', False)
+                )
+            
+        finally:
+            driver.quit()
+            
+    except SeleniumWebDriverException as e:
+        raise WebDriverException(str(e))
 
 
 def is_logged_in_with_message(service: Service, *, session: requests.Session) -> bool:

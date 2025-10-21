@@ -71,32 +71,35 @@ def check_status(info, proc, *, submit):
     return True
 
 
-def generate_input_single_case(generator: str, *, input_path: pathlib.Path, output_path: pathlib.Path, command: Optional[str], tle: Optional[float], name: str, lock: Optional[threading.Lock] = None) -> None:
+def generate_input_single_case(generator: str, *, input_path: pathlib.Path,
+    output_path: pathlib.Path, command: Optional[str], tle: Optional[float],
+    name: str, lock: Optional[threading.Lock]=None) ->None:
+    """TODO: Implement this function"""
     with BufferedExecutor(lock) as submit:
-
+        
         # print the header
         submit(log.emit, '')
-        submit(log.info, '%s', name)
-
+        submit(log.info, 'case %s', name)
+        
         # generate input
         submit(log.status, 'generate input...')
-        info, proc = utils.exec_command(generator, timeout=tle)
-        input_data = info['answer']  # type: bytes
+        info, proc = utils.exec_command(generator, stdin=None, timeout=tle)
+        input_data = info['answer']  # type: Optional[bytes]
         if not check_status(info, proc, submit=submit):
-            return None
-
-        # generate output
-        if command is None:
-            output_data = None  # type: Optional[bytes]
-        else:
+            return
+        assert input_data is not None
+        
+        output_data = None  # type: Optional[bytes]
+        if command is not None:
+            # generate output
             submit(log.status, 'generate output...')
             info, proc = utils.exec_command(command, input=input_data, timeout=tle)
-            output_data = info['answer']
+            output_data = info['answer']  # type: Optional[bytes]
             if not check_status(info, proc, submit=submit):
-                return None
-
-        # write result
-        submit(write_result, input_data=input_data, output_data=output_data, input_path=input_path, output_path=output_path, print_data=True)
+                return
+        
+        # write results
+        write_result(input_data, output_data, input_path=input_path, output_path=output_path, print_data=True, lock=lock)
 
 
 def simple_match(a: str, b: str) -> bool:
