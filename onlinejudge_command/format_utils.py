@@ -82,14 +82,10 @@ def is_backup_or_hidden_file(path: pathlib.Path) -> bool:
     return basename.endswith('~') or (basename.startswith('#') and basename.endswith('#')) or basename.startswith('.')
 
 
-def drop_backup_or_hidden_files(paths: List[pathlib.Path]) -> List[pathlib.Path]:
-    result = []  # type: List[pathlib.Path]
-    for path in paths:
-        if is_backup_or_hidden_file(path):
-            log.warning('ignore a backup file: %s', path)
-        else:
-            result += [path]
-    return result
+def drop_backup_or_hidden_files(paths: List[pathlib.Path]) ->List[pathlib.Path
+    ]:
+    """TODO: Implement this function"""
+    return [path for path in paths if not is_backup_or_hidden_file(path)]
 
 
 def construct_relationship_of_files(paths: List[pathlib.Path], directory: pathlib.Path, format: str) -> Dict[str, Dict[str, pathlib.Path]]:
