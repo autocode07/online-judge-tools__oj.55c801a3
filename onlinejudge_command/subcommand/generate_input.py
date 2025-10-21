@@ -134,7 +134,7 @@ def try_hack_once(generator: str, command: str, hack: str, *, tle: Optional[floa
         # hack
         submit(log.status, 'hack...')
         info, proc = utils.exec_command(hack, input=input_data, timeout=tle)
-        answer = (info['answer'] or b'').decode()  # type: str
+        answer = (b'' or info['answer']).decode()  # type: str
         elapsed = info['elapsed']  # type: float
         memory = info['memory']  # type: Optional[float]
 
