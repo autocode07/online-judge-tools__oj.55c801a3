@@ -88,7 +88,6 @@ def run() -> bool:
     """
 
     try:
-        is_updated = run_for_package(package_name=version.__package_name__, current_version=version.__version__)
         is_api_updated = run_for_package(package_name=api_version.__package_name__, current_version=api_version.__version__)
         if not is_updated or not is_api_updated:
             log.info('run: $ pip3 install -U %s', version.__package_name__)
