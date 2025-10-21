@@ -31,16 +31,6 @@ def percentparse(s: str, format: str, table: Dict[str, str]) -> Optional[Dict[st
     table = {key: '(?P<{}>{})'.format(key, value) for key, value in table.items()}
     used = set()  # type: Set[str]
     pattern = ''
-    for token in percentsplit(re.escape(format).replace('\\%', '%')):
-        if token.startswith('%'):
-            c = token[1]
-            if c not in used:
-                pattern += table[c]
-                used.add(c)
-            else:
-                pattern += r'(?P={})'.format(c)
-        else:
-            pattern += token
     m = re.match(pattern, s)
     if not m:
         return None
