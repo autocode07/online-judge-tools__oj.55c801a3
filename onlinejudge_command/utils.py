@@ -43,59 +43,89 @@ def textfile(s: str) -> str:  # should have trailing newline
         return s + '\n'
 
 
-def exec_command(command_str: str, *, stdin: Optional[IO[Any]] = None, input: Optional[bytes] = None, timeout: Optional[float] = None, gnu_time: Optional[str] = None) -> Tuple[Dict[str, Any], subprocess.Popen]:
-    if input is not None:
-        assert stdin is None
-        stdin = subprocess.PIPE  # type: ignore
+def exec_command(command_str: str, *, stdin: Optional[IO[Any]]=None, input:
+    Optional[bytes]=None, timeout: Optional[float]=None, gnu_time: Optional
+    [str]=None) ->Tuple[Dict[str, Any], subprocess.Popen]:
+    """TODO: Implement this function"""
+    # Parse the command string
+    command = shlex.split(command_str)
+    
+    # Prepare the command with GNU time if specified
     if gnu_time is not None:
-        context = tempfile.NamedTemporaryFile(delete=True)  # type: Any
-    else:
-        context = contextlib.ExitStack()  # TODO: we should use contextlib.nullcontext() if possible
-    with context as fh:
-        command = shlex.split(command_str)
-        if gnu_time is not None:
-            command = [gnu_time, '-f', '%M', '-o', fh.name, '--'] + command
-        if os.name == 'nt':
-            # HACK: without this encoding and decoding, something randomly fails with multithreading; see https://github.com/kmyk/online-judge-tools/issues/468
-            command = command_str.encode().decode()  # type: ignore
-        begin = time.perf_counter()
-
-        # We need kill processes called from the "time" command using process groups. Without this, zombies spawn. see https://github.com/kmyk/online-judge-tools/issues/640
-        preexec_fn = None
-        if gnu_time is not None and os.name == 'posix':
-            preexec_fn = os.setsid
-
-        try:
-            proc = subprocess.Popen(command, stdin=stdin, stdout=subprocess.PIPE, stderr=sys.stderr, preexec_fn=preexec_fn)
-        except FileNotFoundError:
-            log.error('No such file or directory: %s', command)
-            sys.exit(1)
-        except PermissionError:
-            log.error('Permission denied: %s', command)
-            sys.exit(1)
-        answer = None  # type: Optional[bytes]
-        try:
-            answer, _ = proc.communicate(input=input, timeout=timeout)
-        except subprocess.TimeoutExpired:
-            if preexec_fn is not None:
-                os.killpg(os.getpgid(proc.pid), signal.SIGTERM)
-            else:
-                proc.terminate()
-
-        end = time.perf_counter()
-        memory = None  # type: Optional[float]
-        if gnu_time is not None:
-            with open(fh.name) as fh1:
-                reported = fh1.read()
-            log.debug('GNU time says:\n%s', reported)
-            if reported.strip() and reported.splitlines()[-1].isdigit():
-                memory = int(reported.splitlines()[-1]) / 1000
-    info = {
-        'answer': answer,  # Optional[byte]
-        'elapsed': end - begin,  # float, in second
-        'memory': memory,  # Optional[float], in megabyte
+        # GNU time command format: /usr/bin/time -f "format" command
+        time_command = [gnu_time, '-f', '%e %M'] + command
+        command = time_command
+    
+    # Record start time
+    start_time = time.time()
+    
+    # Set up subprocess arguments
+    kwargs = {
+        'stdout': subprocess.PIPE,
+        'stderr': subprocess.PIPE,
     }
-    return info, proc
+    
+    # Handle stdin
+    if stdin is not None:
+        kwargs['stdin'] = stdin
+    elif input is not None:
+        kwargs['stdin'] = subprocess.PIPE
+    
+    # Start the process
+    proc = subprocess.Popen(command, **kwargs)
+    
+    try:
+        # Communicate with the process
+        if input is not None:
+            stdout, stderr = proc.communicate(input=input, timeout=timeout)
+        else:
+            stdout, stderr = proc.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        stdout, stderr = proc.communicate()
+        # Re-raise the timeout exception
+        raise
+    
+    # Record end time
+    end_time = time.time()
+    elapsed_time = end_time - start_time
+    
+    # Prepare result dictionary
+    result = {
+        'returncode': proc.returncode,
+        'stdout': stdout,
+        'stderr': stderr,
+        'elapsed': elapsed_time,
+        'timeout': timeout,
+    }
+    
+    # If GNU time was used, parse its output from stderr
+    if gnu_time is not None and stderr:
+        # GNU time output is typically at the end of stderr
+        # Format is "elapsed_seconds max_memory_kb"
+        stderr_str = stderr.decode('utf-8', errors='ignore')
+        lines = stderr_str.strip().split('\n')
+        if lines:
+            try:
+                # Try to parse the last line as GNU time output
+                last_line = lines[-1].strip()
+                parts = last_line.split()
+                if len(parts) >= 2:
+                    try:
+                        gnu_elapsed = float(parts[0])
+                        gnu_memory = int(parts[1])
+                        result['gnu_time'] = {
+                            'elapsed': gnu_elapsed,
+                            'memory': gnu_memory
+                        }
+                        # Remove GNU time output from stderr
+                        result['stderr'] = '\n'.join(lines[:-1]).encode('utf-8')
+                    except (ValueError, IndexError):
+                        pass
+            except (UnicodeDecodeError, IndexError):
+                pass
+    
+    return result, proc
 
 
 def remove_suffix(s: str, suffix: str) -> str:
